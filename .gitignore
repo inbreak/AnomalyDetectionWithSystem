@@ -1,0 +1,183 @@
+# ============================================
+# Python 相关
+# ============================================
+# 字节码缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 测试和覆盖率
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+*.cover
+.tox/
+.nox/
+
+# ============================================
+# 虚拟环境
+# ============================================
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ============================================
+# IDE 和编辑器
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Kiro IDE
+.kiro/
+
+# ============================================
+# 项目特定：数据文件
+# ============================================
+# 原始数据集（通常很大，不应提交）
+data/datasets/
+data/raw/*.csv
+data/raw/*.xlsx
+data/raw/*.npy
+
+# 处理后的数据
+data/processed/
+
+# 临时数据
+datasets/
+
+# 保留数据目录结构和README
+!data/datasets/.gitkeep
+!data/processed/.gitkeep
+!data/raw/.gitkeep
+!data/datasets/README.md
+!data/raw/README.md
+
+# ============================================
+# 项目特定：模型和训练输出
+# ============================================
+# 模型检查点（通常很大）
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.pkl
+*.pickle
+
+# 保留检查点目录结构
+!checkpoints/.gitkeep
+!checkpoints/README.md
+
+# 训练输出
+outputs/
+experiments/runs/
+experiments/logs/
+
+# 保留输出目录结构
+!outputs/.gitkeep
+
+# ============================================
+# 项目特定：可视化和结果文件
+# ============================================
+# 生成的图片（demo和测试生成的）
+*_demo.png
+*_analysis.png
+*_curves.png
+*_evolution.png
+*_network.png
+*_matrix.png
+anomaly_scoring_analysis.png
+icad_network_evolution.png
+icad_static_network.png
+integrated_anomaly_detection_demo.png
+kde_thresholder_demo.png
+ncde_evolution_demo.png
+network_evolution.png
+self_temporal_edges_demo.png
+spatial_adjacency_matrix.png
+static_network.png
+
+# 但保留文档中的示例图片（如果有的话）
+!docs/**/*.png
+!assets/**/*.png
+
+# 可视化输出目录
+visualization/output/
+visualization/temp/
+
+# JSON结果文件
+*_results.json
+*_test_results.json
+cuda_memory_test_results.json
+
+# ============================================
+# 日志文件
+# ============================================
+*.log
+logs/
+*.log.*
+
+# ============================================
+# 临时文件和任务总结
+# ============================================
+# 任务完成总结（这些是临时文档）
+TASK_*_COMPLETION_SUMMARY.md
+
+# 临时文件
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# ============================================
+# Jupyter Notebook
+# ============================================
+.ipynb_checkpoints/
+*.ipynb
+
+# 但保留示例notebook
+!examples/**/*.ipynb
+!tutorials/**/*.ipynb
+
+# ============================================
+# 系统文件
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================
+# 文档构建输出
+# ============================================
+docs/_build/
+docs/_static/
+docs/_templates/
+site/
+
+# ============================================
+# 其他
+# ============================================
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+
+# 大型二进制文件
+*.bin
+*.dat

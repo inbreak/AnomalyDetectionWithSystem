@@ -1,0 +1,118 @@
+# High Performance THeGraL-AD Model Configuration
+# Optimized for accuracy and large datasets with sufficient computational resources
+
+# Core Architecture - Enhanced for performance
+input_dim: 51  # Will be set based on dataset
+hidden_dim: 256
+num_layers: 4
+num_heads: 16
+
+# Node Encoding - Larger embeddings
+continuous_dim: 128
+discrete_dim: 64
+node_type_embedding_dim: 64
+
+# THEG Constructor Parameters - Enhanced
+temporal_decay: 0.9
+gate_threshold: 0.5
+max_temporal_distance: 5  # Longer temporal context
+num_edge_types: 3
+enable_dynamic_evolution: true
+evolution_frequency: 1
+edge_weight_decay: 0.95
+connectivity_threshold: 0.05  # More sensitive connectivity
+edge_attr_dim: 64  # Larger edge attributes
+edge_type_embedding_dim: 32
+
+# NCDE Processor Parameters - High precision
+solver: "dopri5"
+rtol: 0.0001  # Higher precision
+atol: 0.00001
+ode_hidden_dim: 512  # Much larger ODE hidden dimension
+interpolation_method: "neural"  # Learnable interpolation
+use_adaptive_control: true
+temporal_context_dim: 64
+gradient_clip_value: 1.0
+enable_checkpointing: true
+checkpoint_segments: 8  # More segments for memory efficiency
+stability_threshold: 1000000.0
+nan_detection: true
+enable_rnn_fallback: true
+rnn_type: "LSTM"
+rnn_layers: 3  # Deeper RNN fallback
+
+# Dual Attention Parameters - Enhanced
+attention_dropout: 0.05  # Lower dropout for better performance
+use_positional_encoding: true
+use_temporal_encoding: true
+edge_type_specific_attention: true
+semantic_aggregation_method: "attention"
+cross_temporal_propagation: true
+dynamic_weight_adjustment: true
+attention_fusion_strategy: "attention"  # More sophisticated fusion
+
+# Dual Decoder Parameters - Enhanced
+decoder_layers: 3
+decoder_dropout: 0.05
+decoder_coordination: "attention"  # More sophisticated coordination
+reconstruction_layers: 4  # Deeper reconstruction
+reconstruction_dropout: 0.05
+multiscale_reconstruction: true
+reconstruction_scales: [1, 2, 4, 8]  # More scales
+prediction_layers: 4  # Deeper prediction
+prediction_dropout: 0.05
+prediction_horizon: 1
+use_attention_prediction: true
+temporal_context_prediction: true
+coordination_weight: 0.15
+adaptive_decoder_weighting: true
+
+# Anomaly Scoring Parameters - Enhanced multi-scale
+reconstruction_weight: 0.7
+prediction_weight: 0.3
+temporal_consistency_weight: 0.1
+enable_multiscale_anomaly: true
+anomaly_scale_factors: [1, 2, 4, 8]  # More scales
+temporal_window_size: 5  # Larger window
+consistency_threshold: 0.05  # More sensitive
+adaptive_anomaly_weighting: true
+weight_adaptation_rate: 0.005  # Slower adaptation for stability
+
+# KDE Adaptive Thresholder Parameters - Enhanced
+kde_bandwidth_method: "adaptive"  # Adaptive bandwidth selection
+kde_kernel: "gaussian"
+anomaly_percentile: 95.0
+adaptive_threshold_update: true
+threshold_update_rate: 0.05  # Slower updates for stability
+min_samples_kde: 100  # More samples for better estimates
+enable_multimodal_kde: true  # Enable multi-modal support
+min_mode_separation: 0.05
+
+# Training Parameters - Optimized for performance
+l2_regularization: 0.00005  # Lighter regularization
+learning_rate: 0.0005  # Lower learning rate for stability
+batch_size: 64  # Larger batches
+max_epochs: 200  # More epochs
+early_stopping_patience: 20
+
+# Performance Parameters - High performance settings
+use_gradient_checkpointing: true
+checkpoint_threshold: 2000000  # Higher threshold
+enable_mixed_precision: true  # Enable mixed precision
+memory_efficient_attention: true
+max_batch_size: 128  # Larger max batch size
+gradient_accumulation_steps: 1
+
+# Validation and Monitoring - Enhanced monitoring
+validation_split: 0.15  # Smaller validation split for more training data
+monitor_gradient_norms: true
+log_attention_weights: true  # Enable attention logging
+save_intermediate_results: true  # Save intermediate results
+
+# Device and Precision
+device: "auto"
+dtype: "float16"  # Use half precision for speed
+
+# Reproducibility
+random_seed: 42
+deterministic: false  # Allow non-deterministic for better performance

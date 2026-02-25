@@ -1,0 +1,118 @@
+# Default THeGraL-AD Model Configuration
+# This configuration provides balanced performance for general use cases
+
+# Core Architecture
+input_dim: 51  # Will be set based on dataset
+hidden_dim: 128
+num_layers: 3
+num_heads: 8
+
+# Node Encoding
+continuous_dim: 64
+discrete_dim: 32
+node_type_embedding_dim: 32
+
+# THEG Constructor Parameters
+temporal_decay: 0.9  # Lambda in formulas 2-3
+gate_threshold: 0.5  # Gate factor g
+max_temporal_distance: 3
+num_edge_types: 3
+enable_dynamic_evolution: true
+evolution_frequency: 1
+edge_weight_decay: 0.95
+connectivity_threshold: 0.1
+edge_attr_dim: 32
+edge_type_embedding_dim: 16
+
+# NCDE Processor Parameters
+solver: "dopri5"
+rtol: 0.001
+atol: 0.0001
+ode_hidden_dim: 64
+interpolation_method: "cubic"
+use_adaptive_control: true
+temporal_context_dim: 32
+gradient_clip_value: 1.0
+enable_checkpointing: true
+checkpoint_segments: 4
+stability_threshold: 1000000.0
+nan_detection: true
+enable_rnn_fallback: true
+rnn_type: "LSTM"
+rnn_layers: 2
+
+# Dual Attention Parameters
+attention_dropout: 0.1
+use_positional_encoding: true
+use_temporal_encoding: true
+edge_type_specific_attention: true
+semantic_aggregation_method: "attention"
+cross_temporal_propagation: true
+dynamic_weight_adjustment: true
+attention_fusion_strategy: "learned_weighted"
+
+# Dual Decoder Parameters
+decoder_layers: 2
+decoder_dropout: 0.1
+decoder_coordination: "independent"
+reconstruction_layers: 3
+reconstruction_dropout: 0.1
+multiscale_reconstruction: true
+reconstruction_scales: [1, 2, 4]
+prediction_layers: 3
+prediction_dropout: 0.1
+prediction_horizon: 1
+use_attention_prediction: true
+temporal_context_prediction: true
+coordination_weight: 0.1
+adaptive_decoder_weighting: true
+
+# Anomaly Scoring Parameters (Formulas 15-16)
+reconstruction_weight: 0.7
+prediction_weight: 0.3
+temporal_consistency_weight: 0.1
+enable_multiscale_anomaly: true
+anomaly_scale_factors: [1, 2, 4]
+temporal_window_size: 3
+consistency_threshold: 0.1
+adaptive_anomaly_weighting: true
+weight_adaptation_rate: 0.01
+
+# KDE Adaptive Thresholder Parameters (Formulas 17-18)
+kde_bandwidth_method: "scott"
+kde_kernel: "gaussian"
+anomaly_percentile: 95.0
+adaptive_threshold_update: true
+threshold_update_rate: 0.1
+min_samples_kde: 50
+enable_multimodal_kde: false
+min_mode_separation: 0.1
+
+# Training Parameters
+l2_regularization: 0.0001
+learning_rate: 0.001
+batch_size: 32
+max_epochs: 100
+early_stopping_patience: 10
+
+# Performance Parameters
+use_gradient_checkpointing: true
+checkpoint_threshold: 1000000
+enable_mixed_precision: false
+memory_efficient_attention: true
+max_batch_size: 64
+gradient_accumulation_steps: 1
+
+# Validation and Monitoring
+validation_split: 0.2
+monitor_gradient_norms: true
+log_attention_weights: false
+save_intermediate_results: false
+
+# Device and Precision
+device: "auto"
+dtype: "float32"
+
+# Reproducibility
+random_seed: 42
+deterministic: true
