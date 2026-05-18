@@ -89,6 +89,12 @@ class DualAttentionModule(BaseAttentionModule):
             x, edge_index, edge_attr, edge_type,
             batch_size, num_time_steps, num_nodes, timestamps
         )
+
+        # Chapter 3 ablation: homogeneous graph variant removes heterogeneous semantic aggregation.
+        if getattr(self.config, 'use_homogeneous_graph', False):
+            output = self.output_projection(node_attended)
+            output = self.dropout(output)
+            return self.layer_norm(residual + output)
         
         # Apply semantic-level attention
         semantic_attended = self.semantic_attention(

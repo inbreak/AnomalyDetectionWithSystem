@@ -1,0 +1,15 @@
+{
+  "dataset": "ICAD",
+  "seed": 42,
+  "epoch": 1,
+  "precision": 0.21052631578947367,
+  "recall": 0.8,
+  "f1": 0.3333333333333333,
+  "train_time": 35.49226689338684,
+  "status": "success",
+  "result_path": "results/ablation/icad/h_minus/seed_42/training_results.json",
+  "error_message": "",
+  "variant": "h_minus",
+  "variant_label": "THeGraL-AD_h-",
+  "model": "thegral_ad"
+}

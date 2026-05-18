@@ -21,6 +21,9 @@ class THeGraLDataProcessor:
         self.look_window = config.get('look_window', 20)
         self.stride_window = config.get('stride_window', 1)
         self.missing_rate = config.get('missing_rate', 0.0)
+        self.missing_type = config.get('missing_type', 'random_point')
+        self.missing_seed = config.get('missing_seed', 56789)
+        self.missing_fill_strategy = config.get('missing_fill_strategy', 'zero')
         self.correlation_threshold = config.get('correlation_threshold', 0.5)
         self.normalization_method = config.get('normalization_method', 'standard')
         self.decay_param = config.get('decay_param', 1.0)
@@ -38,6 +41,11 @@ class THeGraLDataProcessor:
             raise ValueError("stride_window must be positive")
         if not 0 <= self.missing_rate < 1:
             raise ValueError("missing_rate must be in [0, 1)")
+        if self.missing_type not in {'random_point', 'random'}:
+            raise ValueError(
+                f"Unsupported missing_type: {self.missing_type}. "
+                f"Only the thesis-aligned random point dropping is supported."
+            )
         if not 0 <= self.correlation_threshold <= 1:
             raise ValueError("correlation_threshold must be in [0, 1]")
         if not 0 <= self.target_connectivity <= 1:
@@ -618,11 +626,13 @@ class THeGraLDataProcessor:
         if self.missing_rate == 0 or len(windows) == 0:
             return windows
 
-        generator = torch.Generator().manual_seed(56789)
+        generator = torch.Generator().manual_seed(self.missing_seed)
 
         for window in windows:
             node_features = window['node_features']  # [T, N]
             T, N = node_features.shape
+            complete_node_features = node_features.clone()
+            missing_mask = torch.ones_like(node_features, dtype=torch.float32)
 
             # 随机选择缺失点
             total_points = T * N
@@ -637,6 +647,32 @@ class THeGraLDataProcessor:
 
                 # 设置为NaN
                 node_features[missing_t, missing_n] = float('nan')
+                missing_mask[missing_t, missing_n] = 0.0
+
+                # 为了保证模型训练可运行，将缺失值按规范策略回填，同时保留掩码。
+                if self.missing_fill_strategy == 'zero':
+                    node_features[missing_t, missing_n] = 0.0
+                elif self.missing_fill_strategy == 'forward_fill':
+                    for t_idx, n_idx in zip(missing_t.tolist(), missing_n.tolist()):
+                        if t_idx > 0:
+                            node_features[t_idx, n_idx] = node_features[t_idx - 1, n_idx]
+                        else:
+                            node_features[t_idx, n_idx] = 0.0
+                else:
+                    raise ValueError(
+                        f"Unsupported missing_fill_strategy: {self.missing_fill_strategy}"
+                    )
+
+            window.update({
+                'complete_node_features': complete_node_features,
+                'missing_mask': missing_mask,
+                'missing_metadata': {
+                    'missing_rate': self.missing_rate,
+                    'missing_type': self.missing_type,
+                    'missing_seed': self.missing_seed,
+                    'missing_fill_strategy': self.missing_fill_strategy,
+                }
+            })
 
         return windows
 
@@ -646,8 +682,9 @@ class THeGraLDataProcessor:
             node_features = window['node_features']  # [T, N]
             labels = window['labels']  # [T]
 
-            # 重构目标：当前窗口的所有特征（用于重构损失）
-            reconstruction_target = node_features.clone()
+            # 重构目标优先使用缺失前的完整数据，以便在缺失场景下保持可学习目标。
+            reconstruction_source = window.get('complete_node_features', node_features)
+            reconstruction_target = reconstruction_source.clone()
 
             # 预测目标：窗口的异常标签（用于异常检测）
             if len(labels) > 0:
@@ -856,12 +893,12 @@ class THeGraLDataProcessor:
 
         # 1. 数据标准化（基于训练数据）
         all_train_data = np.vstack([train_data, val_data])
-        train_data_norm, _ = self.normalize_data(all_train_data)
-        
+        all_train_data_norm, _ = self.normalize_data(all_train_data)
+
         # 分别标准化各个集合
         train_size = len(train_data)
-        train_data_norm = train_data_norm[:train_size]
-        val_data_norm = train_data_norm[train_size:]
+        train_data_norm = all_train_data_norm[:train_size]
+        val_data_norm = all_train_data_norm[train_size:]
         test_data_norm = self.scaler.transform(test_data)
 
         # 2. 构建静态图（基于所有训练数据）

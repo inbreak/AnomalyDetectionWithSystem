@@ -1,0 +1,10 @@
+dataset,missing_rate_percent,model,precision,recall,f1,status,result_path,error_message
+ICAD,20,thegral_ad,0.22505307855626328,0.9636363636363636,0.3648881239242685,success,results/missing_experiments/thegral_ad/icad/rate_20/seed_56789/training_results.json,
+ICAD,40,thegral_ad,0.2641509433962264,1.0,0.41791044776119407,success,results/missing_experiments/thegral_ad/icad/rate_40/seed_56789/training_results.json,
+ICAD,60,thegral_ad,0.2641509433962264,1.0,0.41791044776119407,success,results/missing_experiments/thegral_ad/icad/rate_60/seed_56789/training_results.json,
+SWAT,20,thegral_ad,0.0,0.0,0.0,success,results/missing_experiments/thegral_ad/swat/rate_20/seed_56792/training_results.json,
+SWAT,40,thegral_ad,0.0,0.0,0.0,success,results/missing_experiments/thegral_ad/swat/rate_40/seed_56789/training_results.json,
+SWAT,60,thegral_ad,0.0,0.0,0.0,success,results/missing_experiments/thegral_ad/swat/rate_60/seed_56789/training_results.json,
+WADI,20,thegral_ad,0.0,0.0,0.0,success,results/missing_experiments/thegral_ad/wadi/rate_20/seed_56789/training_results.json,
+WADI,40,thegral_ad,0.0,0.0,0.0,success,results/missing_experiments/thegral_ad/wadi/rate_40/seed_56789/training_results.json,
+WADI,60,thegral_ad,0.0,0.0,0.0,success,results/missing_experiments/thegral_ad/wadi/rate_60/seed_56789/training_results.json,

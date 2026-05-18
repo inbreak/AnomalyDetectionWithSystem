@@ -1,0 +1,16 @@
+{
+  "model": "thegral_ad",
+  "dataset": "SWAT",
+  "missing_type": "random_point",
+  "missing_rate": 0.2,
+  "missing_seed": 56792,
+  "train_seed": 42,
+  "epoch": 1,
+  "precision": 0.0,
+  "recall": 0.0,
+  "f1": 0.0,
+  "train_time": 50.246341705322266,
+  "status": "success",
+  "result_path": "results/missing_experiments/thegral_ad/swat/rate_20/seed_56792/training_results.json",
+  "error_message": ""
+}

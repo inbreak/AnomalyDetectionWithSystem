@@ -1,0 +1,4 @@
+variant,variant_label,dataset,seed,epoch,precision,recall,f1,train_time,status,result_path,error_message
+c_minus,THeGraL-AD_c-,ICAD,42,1,0.21052631578947367,0.8,0.3333333333333333,30.778370141983032,success,results/ablation/icad/c_minus/seed_42/training_results.json,
+full,THeGraL-AD,ICAD,42,1,0.21052631578947367,0.8,0.3333333333333333,35.24007248878479,success,results/ablation/icad/full/seed_42/training_results.json,
+h_minus,THeGraL-AD_h-,ICAD,42,1,0.21052631578947367,0.8,0.3333333333333333,35.49226689338684,success,results/ablation/icad/h_minus/seed_42/training_results.json,

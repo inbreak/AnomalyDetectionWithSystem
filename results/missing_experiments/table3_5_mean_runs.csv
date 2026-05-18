@@ -1,0 +1,10 @@
+dataset,missing_rate_percent,model,precision,recall,f1,runs
+ICAD,20,thegral_ad,0.26567969243128475,0.9818181818181818,0.41692682058282393,2
+ICAD,40,thegral_ad,0.2641509433962264,1.0,0.41791044776119407,1
+ICAD,60,thegral_ad,0.2641509433962264,1.0,0.41791044776119407,1
+SWAT,20,thegral_ad,0.0,0.0,0.0,2
+SWAT,40,thegral_ad,0.0,0.0,0.0,1
+SWAT,60,thegral_ad,0.0,0.0,0.0,1
+WADI,20,thegral_ad,0.0,0.0,0.0,2
+WADI,40,thegral_ad,0.0,0.0,0.0,1
+WADI,60,thegral_ad,0.0,0.0,0.0,1

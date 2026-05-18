@@ -1,0 +1,16 @@
+{
+  "model": "thegral_ad",
+  "dataset": "ICAD",
+  "missing_type": "random_point",
+  "missing_rate": 0.2,
+  "missing_seed": 56789,
+  "train_seed": 42,
+  "epoch": 2,
+  "precision": 0.2920353982300885,
+  "recall": 0.9705882352941176,
+  "f1": 0.44897959183673475,
+  "train_time": 163.14650011062622,
+  "status": "success",
+  "result_path": "results/missing_experiments/thegral_ad/icad/rate_20/seed_56789/training_results.json",
+  "error_message": ""
+}

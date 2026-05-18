@@ -1,0 +1,39 @@
+project_paths:
+  chapter3_root: /home/gxx/home/gxx/paper/THeGraL-AD
+  chapter4_root: /home/gxx/GraduationThesis
+
+defaults:
+  dataset: ICAD
+  split: test
+  look_window: 6
+  stride_window: 3
+  topk: 10
+  prediction_steps: 3
+  use_project_default_params: true
+  chapter3_mode: auto
+  chapter4_mode: auto
+
+chapter3:
+  base_config_path: /home/gxx/home/gxx/paper/THeGraL-AD/configs/missing_experiment.yaml
+  compatible_checkpoint:
+    path: /home/gxx/home/gxx/paper/THeGraL-AD/results/ablation/icad/full/seed_42/checkpoint_best.pt
+    dataset: ICAD
+    look_window: 6
+    stride_window: 3
+  demo_threshold_quantile: 0.9
+  quick_test_samples: 96
+  quick_test: false
+
+chapter4:
+  stnh_icad_config: /home/gxx/GraduationThesis/stnh/configs/stnh_icad_real.yaml
+  icad_checkpoint: /home/gxx/GraduationThesis/ablation_experiments/results/quick_test_20260517_175300/icad/full/checkpoint.pt
+  icad_node_index: /home/gxx/GraduationThesis/dataset/icad/processed/node_index.tsv
+  event_threshold_quantile: 0.9
+  history_steps: 12
+  future_decay: 0.68
+  trend_weight: 0.18
+  neighbor_weight: 0.14
+
+output:
+  root_dir: /home/gxx/home/gxx/paper/THeGraL-AD/visual_demo_system/outputs
+  save_run_artifacts: true

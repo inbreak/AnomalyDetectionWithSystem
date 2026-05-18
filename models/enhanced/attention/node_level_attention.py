@@ -51,6 +51,7 @@ class NodeLevelAttention(nn.Module):
         self.num_heads = config.num_heads
         self.head_dim = self.hidden_dim // self.num_heads
         self.dropout_rate = getattr(config, 'attention_dropout', 0.1)
+        self.attention_temperature = float(getattr(config, 'attention_temperature', 1.0))
         
         # Validate configuration
         if self.hidden_dim % self.num_heads != 0:
@@ -221,7 +222,7 @@ class NodeLevelAttention(nn.Module):
         edge_attention_weights = self.edge_attention_nets[edge_type_name](edge_features)  # [E, H]
         
         # Combine geometric and learned attention
-        combined_attention = attention_scores + edge_attention_weights
+        combined_attention = (attention_scores + edge_attention_weights) / max(self.attention_temperature, 1e-6)
         
         # Apply softmax normalization per target node
         if HAS_TORCH_GEOMETRIC:
@@ -412,7 +413,7 @@ class NodeLevelAttention(nn.Module):
             src_query = query[src_nodes]
             tgt_key = key[tgt_nodes]
             
-            attention_scores = torch.sum(src_query * tgt_key, dim=-1) * self.scale
+            attention_scores = (torch.sum(src_query * tgt_key, dim=-1) * self.scale) / max(self.attention_temperature, 1e-6)
             
             # Apply softmax
             if HAS_TORCH_GEOMETRIC:

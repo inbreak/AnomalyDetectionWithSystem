@@ -1,0 +1,16 @@
+{
+  "model": "thegral_ad",
+  "dataset": "WADI",
+  "missing_type": "random_point",
+  "missing_rate": 0.6,
+  "missing_seed": 56789,
+  "train_seed": 42,
+  "epoch": 2,
+  "precision": 0.0,
+  "recall": 0.0,
+  "f1": 0.0,
+  "train_time": 521.5089635848999,
+  "status": "success",
+  "result_path": "results/missing_experiments/thegral_ad/wadi/rate_60/seed_56789/training_results.json",
+  "error_message": ""
+}

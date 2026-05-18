@@ -320,8 +320,19 @@ class NCDEProcessor(nn.Module):
                     self.stabilizer
                 )
                 
-                # Store solution
-                evolved_states[b] = solution.transpose(0, 1)  # [T, N, hidden_dim] -> [T, N, hidden_dim]
+                # `torchdiffeq.odeint` style solvers already return [T, N, hidden_dim]
+                # for our current setup. Some fallback solvers may still produce
+                # [N, T, hidden_dim], so normalize shape explicitly instead of
+                # blindly transposing and introducing a T/N swap bug.
+                if solution.shape == (T, N, self.hidden_dim):
+                    evolved_states[b] = solution
+                elif solution.shape == (N, T, self.hidden_dim):
+                    evolved_states[b] = solution.transpose(0, 1)
+                else:
+                    raise RuntimeError(
+                        f"Unexpected ODE solution shape {tuple(solution.shape)}; "
+                        f"expected {(T, N, self.hidden_dim)} or {(N, T, self.hidden_dim)}"
+                    )
                 
             except Exception as e:
                 warnings.warn(f"ODE solving failed for batch {b}: {e}")

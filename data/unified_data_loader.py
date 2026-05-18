@@ -91,11 +91,11 @@ class UnifiedDataLoader:
         print(f"  Test: {test_file}")
         
         # 加载训练数据
-        train_df = pd.read_csv(train_file)
+        train_df = pd.read_csv(train_file, low_memory=False)
         train_data, train_labels = self._process_wadi_dataframe(train_df, is_train=True)
         
-        # 加载测试数据
-        test_df = pd.read_csv(test_file)
+        # 加载测试数据 - WADI攻击数据第一行是索引，需要跳过
+        test_df = pd.read_csv(test_file, skiprows=1, low_memory=False)
         test_data, test_labels = self._process_wadi_dataframe(test_df, is_train=False)
         
         return train_data, train_labels, test_data, test_labels
@@ -147,17 +147,18 @@ class UnifiedDataLoader:
                 df = df.drop(col, axis=1)
                 
         # 处理标签列
-        label_cols = ['Normal/Attack', 'Label', 'label', 'Attack', 'attack', 'anomaly']
+        label_cols = ['Normal/Attack', 'Label', 'label', 'Attack', 'attack', 'anomaly', 
+                      'Attack LABLE (1:No Attack, -1:Attack)', '"Attack LABLE (1:No Attack, -1:Attack)"']
         labels = None
         
         for col in label_cols:
             if col in df.columns:
                 if df[col].dtype == 'object':
                     # 字符串标签转换
-                    labels = (df[col].str.lower().isin(['attack', 'abnormal', '1', 'true'])).astype(int).values
+                    labels = (df[col].str.lower().isin(['attack', 'abnormal', '1', 'true', '-1'])).astype(int).values
                 else:
-                    # 数值标签
-                    labels = (df[col] > 0).astype(int).values
+                    # 数值标签：-1表示攻击，转换为1
+                    labels = (df[col] < 0).astype(int).values
                 df = df.drop(col, axis=1)
                 break
                 

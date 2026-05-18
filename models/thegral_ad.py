@@ -97,6 +97,56 @@ except ImportError:
         ENHANCED_COMPONENTS_AVAILABLE = False
 
 
+class SimpleThresholder:
+    """Simple fallback thresholder when KDE is not available."""
+    
+    def __init__(self):
+        self.percentile = 95.0
+        
+    def fit(self, scores):
+        pass  # No fitting needed for simple thresholder
+        
+    def compute_threshold(self, scores, adaptive=True):
+        if isinstance(scores, torch.Tensor):
+            scores = scores.detach().cpu().numpy()
+        return float(np.percentile(scores.flatten(), self.percentile))
+        
+    def get_threshold_statistics(self):
+        return {'method': 'simple_percentile', 'percentile': self.percentile}
+        
+    def reset(self):
+        pass
+
+
+class TemporalConvProcessor(nn.Module):
+    """Minimal TCN-style temporal processor for Chapter 3 ablation."""
+
+    def __init__(self, hidden_dim: int, kernel_size: int = 3, num_layers: int = 2):
+        super().__init__()
+        padding = kernel_size // 2
+        layers = []
+        for _ in range(num_layers):
+            layers.extend([
+                nn.Conv1d(hidden_dim, hidden_dim, kernel_size=kernel_size, padding=padding),
+                nn.ReLU(),
+                nn.Dropout(0.1),
+            ])
+        self.network = nn.Sequential(*layers)
+        self.norm = nn.LayerNorm(hidden_dim)
+
+    def forward(self,
+                node_features: torch.Tensor,
+                timestamps: torch.Tensor,
+                edge_index: Optional[torch.Tensor] = None,
+                edge_attr: Optional[torch.Tensor] = None) -> torch.Tensor:
+        del timestamps, edge_index, edge_attr
+        bsz, time_steps, num_nodes, hidden_dim = node_features.shape
+        x = node_features.permute(0, 2, 3, 1).reshape(bsz * num_nodes, hidden_dim, time_steps)
+        y = self.network(x)
+        y = y.reshape(bsz, num_nodes, hidden_dim, time_steps).permute(0, 3, 1, 2)
+        return self.norm(y + node_features)
+
+
 class THeGraLAD(nn.Module):
     """
     Enhanced THeGraL-AD: Temporal Heterogeneous Graph Learning-based Anomaly Detection Model
@@ -129,12 +179,15 @@ class THeGraLAD(nn.Module):
         self.num_features = self.config.input_dim
         self.hidden_dim = self.config.hidden_dim
         self.num_nodes = getattr(self.config, 'num_nodes', None)
+        self.use_homogeneous_graph = getattr(self.config, 'use_homogeneous_graph', False)
+        self.temporal_model_type = getattr(self.config, 'temporal_model_type', 'ncde')
 
         # Build enhanced model components
         self._build_enhanced_model()
 
-        # Initialize node type registry
-        self._initialize_node_type_registry()
+        # Initialize node type registry (if method exists)
+        if hasattr(self, '_initialize_node_type_registry'):
+            self._initialize_node_type_registry()
 
         # Performance monitoring
         self.performance_stats = {
@@ -183,6 +236,7 @@ class THeGraLAD(nn.Module):
             
             # Attention parameters
             'attention_dropout': config_dict.get('attention_dropout', 0.1),
+            'attention_temperature': config_dict.get('attention_temperature', config_dict.get('temperature', 1.0)),
             'attention_fusion_strategy': config_dict.get('attention_fusion_strategy', 'learned_weighted'),
             
             # Decoder parameters
@@ -199,14 +253,28 @@ class THeGraLAD(nn.Module):
             
             # KDE thresholding parameters
             'kde_bandwidth_method': config_dict.get('kde_bandwidth_method', 'scott'),
-            'kde_percentile': config_dict.get('kde_percentile', 95.0),
+            'anomaly_percentile': config_dict.get('anomaly_percentile', 95.0),  # 修正键名
             'kde_kernel': config_dict.get('kde_kernel', 'gaussian'),
-            'kde_adaptive_update': config_dict.get('kde_adaptive_update', True),
+            'adaptive_threshold_update': config_dict.get('adaptive_threshold_update', True),  # 修正键名
+            'use_homogeneous_graph': config_dict.get('use_homogeneous_graph', False),
+            'temporal_model_type': config_dict.get('temporal_model_type', 'ncde'),
+            'tcn_kernel_size': config_dict.get('tcn_kernel_size', 3),
+            'tcn_layers': config_dict.get('tcn_layers', 2),
         }
         
         # Merge with provided config
         for key, value in config_dict.items():
             defaults[key] = value
+        
+        # Remove keys that ModelConfig doesn't accept
+        invalid_keys = ['num_nodes', 'num_features', 'time_encoding_dim', 'num_attention_heads',
+                       'use_homogeneous_encoder', 'use_ode_solver', 'lambda1', 'lambda2', 'lambda3',
+                       'alpha', 'beta', 'epochs', 'weight_decay', 'patience', 'gradient_clip',
+                       'save_dir', 'quick_test', 'data_dir', 'look_window', 'stride_window',
+                       'correlation_threshold', 'target_static_edges', 'use_multilevel_graph',
+                       'use_adaptive_threshold', 'dropout']
+        for key in invalid_keys:
+            defaults.pop(key, None)
             
         return ModelConfig(**defaults)
 
@@ -214,8 +282,8 @@ class THeGraLAD(nn.Module):
         """Validate model configuration parameters."""
         assert self.config.input_dim > 0, "input_dim must be positive"
         assert self.config.hidden_dim > 0, "hidden_dim must be positive"
-        assert self.config.hidden_dim % self.config.num_attention_heads == 0, \
-            "hidden_dim must be divisible by num_attention_heads"
+        assert self.config.hidden_dim % self.config.num_heads == 0, \
+            "hidden_dim must be divisible by num_heads"
         assert 0 < self.config.temporal_decay <= 1, "temporal_decay must be in (0, 1]"
         assert 0 <= self.config.gate_threshold <= 1, "gate_threshold must be in [0, 1]"
 
@@ -237,19 +305,26 @@ class THeGraLAD(nn.Module):
         # 3. Enhanced Dual Attention Module (FR-3.1, FR-3.2)
         self.dual_attention = DualAttentionModule(self.config)
 
-        # 4. Complete NCDE Processor (FR-2.1, FR-2.2)
-        self.ncde_processor = NCDEProcessor(
-            input_dim=self.config.hidden_dim,
-            hidden_dim=self.config.hidden_dim,
-            output_dim=self.config.hidden_dim,
-            solver=self.config.solver,
-            rtol=self.config.rtol,
-            atol=self.config.atol,
-            interpolation_method=getattr(self.config, 'interpolation_method', 'cubic'),
-            use_adaptive_control=getattr(self.config, 'use_adaptive_control', True),
-            gradient_clip_value=getattr(self.config, 'gradient_clip_value', 1.0),
-            enable_checkpointing=getattr(self.config, 'enable_checkpointing', True)
-        )
+        # 4. Temporal processor: NCDE in the full model, TCN in the Chapter 3 ablation variant.
+        if self.temporal_model_type == 'tcn':
+            self.ncde_processor = TemporalConvProcessor(
+                hidden_dim=self.config.hidden_dim,
+                kernel_size=getattr(self.config, 'tcn_kernel_size', 3),
+                num_layers=getattr(self.config, 'tcn_layers', 2),
+            )
+        else:
+            self.ncde_processor = NCDEProcessor(
+                input_dim=self.config.hidden_dim,
+                hidden_dim=self.config.hidden_dim,
+                output_dim=self.config.hidden_dim,
+                solver=self.config.solver,
+                rtol=self.config.rtol,
+                atol=self.config.atol,
+                interpolation_method=getattr(self.config, 'interpolation_method', 'cubic'),
+                use_adaptive_control=getattr(self.config, 'use_adaptive_control', True),
+                gradient_clip_value=getattr(self.config, 'gradient_clip_value', 1.0),
+                enable_checkpointing=getattr(self.config, 'enable_checkpointing', True)
+            )
 
         # 5. Enhanced Dual Decoder System (FR-4.1)
         self.dual_decoder = DualDecoderSystem(self.config)
@@ -279,7 +354,7 @@ class THeGraLAD(nn.Module):
         # Simple attention as fallback
         self.dual_attention = nn.MultiheadAttention(
             embed_dim=self.config.hidden_dim,
-            num_heads=getattr(self.config, 'num_attention_heads', 8),
+            num_heads=getattr(self.config, 'num_heads', 8),
             batch_first=True
         )
         
@@ -300,26 +375,6 @@ class THeGraLAD(nn.Module):
         
         # Mark as fallback mode
         self._using_fallback = True
-
-class SimpleThresholder:
-    """Simple fallback thresholder when KDE is not available."""
-    
-    def __init__(self):
-        self.percentile = 95.0
-        
-    def fit(self, scores):
-        pass  # No fitting needed for simple thresholder
-        
-    def compute_threshold(self, scores, adaptive=True):
-        if isinstance(scores, torch.Tensor):
-            scores = scores.detach().cpu().numpy()
-        return float(np.percentile(scores.flatten(), self.percentile))
-        
-    def get_threshold_statistics(self):
-        return {'method': 'simple_percentile', 'percentile': self.percentile}
-        
-    def reset(self):
-        pass
 
     def _initialize_node_type_registry(self):
         """Initialize node type registry for heterogeneous processing."""
@@ -383,6 +438,10 @@ class SimpleThresholder:
                 # Default: assume all continuous nodes
                 node_type_mask = torch.zeros(N, 2, device=node_features.device)
                 node_type_mask[:, 0] = 1.0  # All continuous
+
+            if self.use_homogeneous_graph:
+                node_type_mask = torch.zeros(N, 2, device=node_features.device)
+                node_type_mask[:, 0] = 1.0
             
             # 2. Heterogeneous Node Encoding (FR-1.1)
             try:
@@ -398,11 +457,15 @@ class SimpleThresholder:
                 edge_index, edge_attr, edge_type = self.theg_constructor(
                     encoded_features, adjacency_matrix, timestamps
                 )
+                if self.use_homogeneous_graph and edge_type.numel() > 0:
+                    edge_type = torch.zeros_like(edge_type)
             except Exception as e:
                 warnings.warn(f"THEG construction failed: {e}, using fallback")
                 edge_index, edge_attr, edge_type = self._fallback_graph_construction(
                     encoded_features, adjacency_matrix
                 )
+                if self.use_homogeneous_graph and edge_type.numel() > 0:
+                    edge_type = torch.zeros_like(edge_type)
                 self.performance_stats['component_failures']['theg_constructor'] = \
                     self.performance_stats['component_failures'].get('theg_constructor', 0) + 1
             
@@ -491,6 +554,10 @@ class SimpleThresholder:
                 0.1 * processing_time
             )
             
+            output_node_types = batch_data.get('node_types')
+            if output_node_types is None:
+                output_node_types = torch.zeros(N, dtype=torch.long, device=node_features.device)
+
             return {
                 'node_embeddings': evolved_embeddings,
                 'reconstructed_features': reconstructed,
@@ -502,7 +569,7 @@ class SimpleThresholder:
                 'processing_time': processing_time,
                 'theg_data': THEGData(
                     node_features=node_features,
-                    node_types=batch_data.get('node_types'),
+                    node_types=output_node_types,
                     edge_index=edge_index,
                     edge_attr=edge_attr,
                     edge_type=edge_type,

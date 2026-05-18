@@ -572,6 +572,16 @@ class GraphEvolutionPredictor(nn.Module):
         """
         B, N, D = features.shape
         
+        # THEG may provide flattened temporal indices over B*T*N nodes, while
+        # this evolution block operates on the last time-step features [B, N, D].
+        # Project global indices back to local node ids when needed.
+        local_edge_index = edge_index
+        if edge_index.numel() > 0:
+            src = edge_index[0]
+            dst = edge_index[1]
+            if int(src.max().item()) >= N or int(dst.max().item()) >= N:
+                local_edge_index = torch.stack([torch.remainder(src, N), torch.remainder(dst, N)], dim=0)
+
         # Simple neighbor aggregation (can be enhanced with GCN layers)
         aggregated = features.clone()
         
@@ -581,7 +591,7 @@ class GraphEvolutionPredictor(nn.Module):
             # Aggregate neighbors
             for i in range(N):
                 # Find neighbors
-                neighbors = edge_index[1][edge_index[0] == i]
+                neighbors = local_edge_index[1][local_edge_index[0] == i]
                 
                 if len(neighbors) > 0:
                     # Average neighbor features

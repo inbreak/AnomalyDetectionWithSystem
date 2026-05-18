@@ -293,6 +293,7 @@ class ModelConfig:
     # ========== Dual Attention Parameters ==========
     # Node-level attention
     attention_dropout: float = 0.1
+    attention_temperature: float = 1.0
     use_positional_encoding: bool = True
     use_temporal_encoding: bool = True
     edge_type_specific_attention: bool = True
@@ -391,6 +392,12 @@ class ModelConfig:
     # ========== Reproducibility ==========
     random_seed: Optional[int] = 42
     deterministic: bool = True
+
+    # ========== Chapter 3 Experimental Switches ==========
+    use_homogeneous_graph: bool = False
+    temporal_model_type: str = 'ncde'  # 'ncde' or 'tcn'
+    tcn_kernel_size: int = 3
+    tcn_layers: int = 2
     
     def __post_init__(self):
         """Validate configuration parameters."""
@@ -458,6 +465,16 @@ class ModelConfig:
         # ========== Attention Parameters Validation ==========
         if not 0.0 <= self.attention_dropout <= 1.0:
             raise ValueError(f"attention_dropout must be in [0,1], got {self.attention_dropout}")
+        if self.attention_temperature <= 0:
+            raise ValueError(f"attention_temperature must be positive, got {self.attention_temperature}")
+
+        valid_temporal_models = ['ncde', 'tcn']
+        if self.temporal_model_type not in valid_temporal_models:
+            raise ValueError(f"temporal_model_type must be one of {valid_temporal_models}, got {self.temporal_model_type}")
+        if self.tcn_kernel_size <= 0:
+            raise ValueError(f"tcn_kernel_size must be positive, got {self.tcn_kernel_size}")
+        if self.tcn_layers <= 0:
+            raise ValueError(f"tcn_layers must be positive, got {self.tcn_layers}")
             
         valid_semantic_methods = ['mean', 'attention', 'gated']
         if self.semantic_aggregation_method not in valid_semantic_methods:
