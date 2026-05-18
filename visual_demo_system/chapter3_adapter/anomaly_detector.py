@@ -152,7 +152,8 @@ class Chapter3AnomalyDetector:
                     "predictions": predictions,
                     "mode": "real_code_repo_checkpoint",
                     "mode_detail": (
-                        "已接入第三章真实预处理、图构建与异常识别代码，并加载当前仓库兼容的 ICAD quick-test checkpoint。"
+                        f"已接入{self.project_root}/目录下的数据预处理、图构建与异常识别流程代码，"
+                        f"并加载当前仓库的 {dataset_name.upper()} 数据集下的模型权重。"
                     ),
                     "checkpoint_metadata": {
                         "path": str(self.compatible_checkpoint["path"]),

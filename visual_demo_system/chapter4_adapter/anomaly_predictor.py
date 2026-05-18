@@ -236,7 +236,7 @@ class Chapter4AnomalyPredictor:
                 for node_id, score in trace_summary["top_sources"][:3]
             )
         explanation = (
-            "第四章已接入真实 STNH 推理链路。系统使用第三章输出的历史异常分数序列构造事件，"
+            "系统使用第三章输出的历史异常分数序列构造事件，通过第四章异常预测的STNH推理链路，"
             f"并加载本地 ICAD STNH checkpoint `{Path(model_bundle['checkpoint_path']).name}` 进行节点预测和时间预测。"
             f" 未来首个高风险节点为 {predicted_nodes[0]['node_name']}，"
             f"首个预测发生时刻约为 {future_steps[0]['pred_time']:.3f}。"
@@ -247,8 +247,7 @@ class Chapter4AnomalyPredictor:
         return {
             "mode": "real_stnh_checkpoint",
             "mode_detail": (
-                "已接入第四章真实 STNH 代码与 ICAD checkpoint。当前权重来自第四章 ICAD quick-test/ablation 产物，"
-                "不是最终正式论文权重。"
+                f"已接入/home/gxx/GraduationThesis/目录下的 STNH 异常预测代码与 {chapter3_payload['dataset_name']} 数据集下的模型权重。"
             ),
             "overall_history": overall_history,
             "overall_future": overall_future,
@@ -309,7 +308,8 @@ class Chapter4AnomalyPredictor:
 
         explanation = (
             f"第四章演示流程已接入真实事件构造接口，共从第三章历史窗口中抽取 {len(history_scores)} 段异常分数序列。"
-            f" 当前预测模块因缺少 ICAD 对应的 STNH 训练权重，采用基于近期异常趋势和图邻域传播的 demo 预测。"
+            f" 当前预测模块因缺少 {chapter3_payload['dataset_name']} 对应的 STNH 训练权重，"
+            f"采用基于近期异常趋势和图邻域传播的 demo 预测。"
             f" 未来 {prediction_steps} 个窗口内风险最高的节点为 "
             f"{', '.join(item['node_name'] for item in predicted_nodes[: min(3, len(predicted_nodes))])}。"
         )

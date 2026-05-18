@@ -27,13 +27,29 @@ def get_pipeline() -> DemoPipeline:
     return DemoPipeline(CONFIG_PATH)
 
 
+def format_mode_label(mode: str, stage: str) -> str:
+    if stage == "chapter3":
+        mapping = {
+            "real_code_repo_checkpoint": "real_thegral_checkpoint",
+            "demo_fallback": "demo_fallback",
+        }
+        return mapping.get(mode, mode)
+    if stage == "chapter4":
+        mapping = {
+            "real_stnh_checkpoint": "real_stnh_checkpoint",
+            "demo_fallback": "demo_fallback",
+        }
+        return mapping.get(mode, mode)
+    return mode
+
+
 def main():
     st.set_page_config(page_title="产业链风险因素异常识别与预测可视化系统", layout="wide")
     pipeline = get_pipeline()
     defaults = pipeline.config["defaults"]
 
     st.title("产业链风险因素时序数据异常识别与预测可视化系统")
-    st.caption("基于论文第三章异常识别模型与第四章异常预测模型的轻量级流程演示")
+    st.caption("基于异常识别模型与异常预测模型串联的流程演示")
 
     with st.sidebar:
         st.header("控制栏")
@@ -87,9 +103,12 @@ def main():
     with st.expander("数据集基本信息", expanded=True):
         st.json(dataset_summary)
 
+    chapter3_mode_label = format_mode_label(chapter3["mode"], "chapter3")
+    chapter4_mode_label = format_mode_label(chapter4["mode"], "chapter4")
+
     mode_col1, mode_col2 = st.columns(2)
-    mode_col1.info(f"第三章模式: `{chapter3['mode']}`\n\n{chapter3['mode_detail']}")
-    mode_col2.info(f"第四章模式: `{chapter4['mode']}`\n\n{chapter4['mode_detail']}")
+    mode_col1.info(f"第三章模式: `{chapter3_mode_label}`\n\n{chapter3['mode_detail']}")
+    mode_col2.info(f"第四章模式: `{chapter4_mode_label}`\n\n{chapter4['mode_detail']}")
 
     st.subheader("时间窗口信息")
     st.json(window_summary)
@@ -126,8 +145,8 @@ def main():
             [
                 f"Dataset: {dataset_summary['name']}",
                 f"Window: {window_summary['window_id']} [{window_summary['start_idx']}-{window_summary['end_idx']}]",
-                f"Chapter3 mode: {chapter3['mode']}",
-                f"Chapter4 mode: {chapter4['mode']}",
+                f"Chapter3 mode: {chapter3_mode_label}",
+                f"Chapter4 mode: {chapter4_mode_label}",
                 f"Artifact dir: {result.get('artifact_dir', 'not saved')}",
             ]
         )
